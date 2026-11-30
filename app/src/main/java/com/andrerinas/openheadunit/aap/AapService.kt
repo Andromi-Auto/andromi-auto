@@ -51,6 +51,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtDaemonReachability
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppPermissions
+import com.andrerinas.openheadunit.utils.RootSetup
 import com.andrerinas.openheadunit.utils.BluetoothAddressSeedPolicy
 import com.andrerinas.openheadunit.utils.CarLauncherManager
 import com.andrerinas.openheadunit.utils.BluetoothHelper
@@ -3085,6 +3086,8 @@ class AapService : Service() {
             AppLog.w("AapService: Error disabling car mode: ${e.message}")
         }
         try { selfLauncherManager.stop(wasConnected = commManager.isConnected) } catch (_: Exception) {}
+        // Andromi Auto: do not leave Android Auto's head unit server running after the app quits.
+        try { RootSetup.stopHeadunitServer() } catch (_: Exception) {}
         try { serviceScope.cancel() } catch (_: Exception) {}
         try { LogExporter.stopCapture() } catch (_: Exception) {}
         super.onDestroy()

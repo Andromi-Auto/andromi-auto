@@ -84,7 +84,9 @@ repeat it.
     (what the developer menu item "Start head unit server" does) and connects to 127.0.0.1:5277.
     It is tried first whenever root is granted; with the receiver enabled `SelfLauncherRoot`
     (5288 server + receiver broadcast) is the fallback. Never probe 5277 by connecting (wedges it):
-    the listener is read from /proc/net/tcp through root.
+    the listener is read from /proc/net/tcp through root. Root also stops the service again
+    (`RootSetup.stopHeadunitServer`) when a loopback session ends (`onConnectionEnded`) and in
+    `AapService.onDestroy`; it only does so once Andromi has used root for the server.
   - Car Bluetooth uses the existing auto-start BT trigger (`AutoStartReceiver`, only while
     `autoStartSelfMode` is on). When on, opening the app or a BT connect skips the splash and the
     start screen and shows only the "Android Auto is starting" overlay (`MainActivity`).

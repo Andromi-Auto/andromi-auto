@@ -129,7 +129,7 @@ class SelfLauncherBroadcast(manager: SelfLauncherManager, services: SelfLauncher
 // Andromi Auto's root route: off in the fixture, so the routes under test are the original ones.
 class SelfLauncherRoot(manager: SelfLauncherManager, services: SelfLauncherServices) : SelfLauncher(manager, services)
 class SelfLauncherRootServer(manager: SelfLauncherManager, services: SelfLauncherServices) : SelfLauncher(manager, services)
-object RootSetup { fun isReady(context: Any?) = false; fun isRootGranted() = false }
+object RootSetup { fun isReady(context: Any?) = false; fun isRootGranted() = false; fun stopHeadunitServer() {} }
 class SelfLauncherBTDiscovery(manager: SelfLauncherManager, services: SelfLauncherServices) : SelfLauncher(manager, services)
 
 // Android effects are observable at the same calls made by production methods.

@@ -335,6 +335,9 @@ class SelfLauncherManager(
         // Apply the route only when its own terminal is observed. If a newer state replaces
         // it first, no Self flag can leak into that later session's discovery or teardown.
         isActive = state.wasLoopbackSession
+        // Andromi Auto: the head unit server root started is not needed once its session is over.
+        // Not while another launch is already on its way, which may be using it.
+        if (state.wasLoopbackSession && !launchInFlight) RootSetup.stopHeadunitServer()
     }
 
     /** Token used by a settings fallback so it cannot retire a newer manual launch. */

@@ -39,6 +39,9 @@ object RootSetup {
     const val HEADUNIT_SERVER_COMMAND = "am start-foreground-service --user 0 -n $HEADUNIT_SERVER_SERVICE"
     const val HEADUNIT_SERVER_PORT = 5277
 
+    /** Set once Andromi has used root for the head unit server, so it is also the one to stop it. */
+    @Volatile private var headunitServerManaged = false
+
     enum class State { NO_ANDROID_AUTO, RECEIVER_MISSING, RECEIVER_DISABLED, READY }
 
     /** Reads the receiver's state from the package manager; needs no root. */
@@ -94,6 +97,7 @@ object RootSetup {
     suspend fun startHeadunitServer(waitMs: Long = 6000): Boolean = withContext(Dispatchers.IO) {
         try {
             if (!Shell.getShell().isRoot) return@withContext false
+            headunitServerManaged = true
             fun listening() = isListening(
                 Shell.cmd("cat /proc/net/tcp /proc/net/tcp6").exec().out.joinToString("\n"), HEADUNIT_SERVER_PORT)
             if (listening()) return@withContext true
@@ -122,6 +126,26 @@ object RootSetup {
         if (Build.VERSION.SDK_INT >= 31) list.add("pm grant $pkg android.permission.BLUETOOTH_CONNECT")
         if (Build.VERSION.SDK_INT >= 33) list.add("pm grant $pkg android.permission.POST_NOTIFICATIONS")
         return list
+    }
+
+    /**
+     * Stops the head unit server again, after a session or when the app quits, so it does not stay
+     * open on the phone. A no-op unless [startHeadunitServer] used it. Runs without waiting, and
+     * `am stopservice` is the older spelling of `am stop-service`.
+     */
+    fun stopHeadunitServer() {
+        if (!headunitServerManaged) return
+        headunitServerManaged = false
+        try {
+            Shell.cmd(
+                "am stop-service --user 0 -n $HEADUNIT_SERVER_SERVICE || " +
+                    "am stopservice --user 0 -n $HEADUNIT_SERVER_SERVICE"
+            ).submit { r ->
+                AppLog.i("RootSetup: head unit server stopped -> ${r.code} ${r.out.joinToString(" ")} ${r.err.joinToString(" ")}")
+            }
+        } catch (e: Exception) {
+            AppLog.w("RootSetup: could not stop the head unit server: ${e.message}")
+        }
     }
 
     sealed class Result {
