@@ -157,6 +157,7 @@ class MainActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         requestedOrientation = Settings(this).screenOrientation.androidOrientation
         super.onCreate(savedInstanceState)
+        isOpen = true
 
         logLaunchSource()
         clearBootLoopGuardIfOpenedByHand()
@@ -1518,6 +1519,8 @@ class MainActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // A rotation recreates the activity; only a real close counts as "Andromi Auto is not open".
+        if (isFinishing) isOpen = false
         if (isFinishReceiverRegistered) {
             unregisterReceiver(finishReceiver)
             isFinishReceiverRegistered = false
@@ -1569,6 +1572,12 @@ class MainActivity : BaseActivity() {
          * that initiate an auto-connect; cleared by [endAutoConnect].
          */
         @Volatile var autoConnectInProgress: Boolean = false
+
+        /**
+         * Andromi Auto: true from the moment the app is opened until it is closed. Automatic start
+         * only acts while this is true: the car's Bluetooth never opens a closed app.
+         */
+        @Volatile var isOpen: Boolean = false
 
         /**
          * Visual mode for the in-progress attempt. Kept on the companion so a

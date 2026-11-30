@@ -20,6 +20,13 @@ class AutoStartReceiver : BroadcastReceiver() {
         val targetMacs = Settings.getAutoStartBtMacs(context)
 
         if (targetMacs.isEmpty()) return
+
+        // Andromi Auto: automatic start only works while the app is open. The car's Bluetooth does
+        // not wake or open a closed Andromi Auto.
+        if (!MainActivity.isOpen) {
+            AppLog.d("AutoStartReceiver: Andromi Auto is not open. Ignoring BT event.")
+            return
+        }
         
         val isLocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && 
                       !(context.getSystemService(Context.USER_SERVICE) as UserManager).isUserUnlocked

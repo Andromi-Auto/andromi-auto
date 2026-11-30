@@ -88,8 +88,13 @@ repeat it.
     (`RootSetup.stopHeadunitServer`) when a loopback session ends (`onConnectionEnded`) and in
     `AapService.onDestroy`; it only does so once Andromi has used root for the server.
   - Car Bluetooth uses the existing auto-start BT trigger (`AutoStartReceiver`, only while
-    `autoStartSelfMode` is on). When on, opening the app or a BT connect skips the splash and the
-    start screen and shows only the "Android Auto is starting" overlay (`MainActivity`).
+    `autoStartSelfMode` is on) **and only while Andromi is open** (`MainActivity.isOpen`): a closed
+    Andromi is never woken or opened by Bluetooth (user's choice). When on, opening the app with the
+    car already connected, or a BT connect while open, skips the splash and the start screen and
+    shows only the "Android Auto is starting" overlay (`MainActivity`). When the car's Bluetooth
+    goes away for `CAR_GONE_GRACE_MS` (5 s), `AapService.stopAndroidAutoForCarGone` runs the Exit
+    path (`ACTION_STOP_SERVICE`): Android Auto, the head unit server and Andromi all close (not
+    while the settings screen is open).
 - **Look:** `DynamicColors.applyToActivitiesIfAvailable` in `App.onCreate`, re-applied in
   `MainActivity` after its `setTheme`. Full-screen dialog fragments with their own theme
   (`QuickSettingsFragment`, `AppDrawerFragment`) wrap their inflater with DynamicColors.

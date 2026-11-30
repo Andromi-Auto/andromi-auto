@@ -1429,13 +1429,13 @@
     <string name="wifi_scan_legacy_limit">Renewal on Android 8–10\n• Request a pause on connection, then every five minutes while connected.\n• Android may enable searches between requests. The interval limits repeated cleanup work; it cannot keep every scan stopped.\n\nIf enabling searches fails, keep Shizuku running and retry. Rebooting resets this temporary control.</string>
     <!-- Andromi Auto: automatic start -->
     <string name="andromi_auto_start_title">Automatic start</string>
-    <string name="andromi_auto_start_intro">Start Android Auto by itself when your phone connects to the car\'s Bluetooth. Opening Andromi Auto then also goes straight to Android Auto, without the start screen.</string>
+    <string name="andromi_auto_start_intro">While Andromi Auto is open and your phone is connected to the car\'s Bluetooth, Android Auto starts by itself. When the Bluetooth disconnects, Android Auto stops and Andromi Auto closes. A closed Andromi Auto is never started by Bluetooth.</string>
     <string name="andromi_auto_start_switch">Start Android Auto automatically</string>
     <string name="andromi_auto_start_off">Off. Android Auto starts when you tap Start.</string>
     <string name="andromi_auto_start_incomplete">On, but the setup below is not complete yet.</string>
-    <string name="andromi_auto_start_ready">On. Android Auto starts when you get into the car.</string>
+    <string name="andromi_auto_start_ready">On. Open Andromi Auto in the car and Android Auto starts. It closes when the car\'s Bluetooth disconnects.</string>
     <string name="andromi_auto_start_home_summary_off">Off · tap to set up</string>
-    <string name="andromi_auto_start_home_summary_on">On · starts when your car connects</string>
+    <string name="andromi_auto_start_home_summary_on">On · starts when Andromi is open in the car</string>
     <string name="andromi_root_title">Root setup</string>
     <string name="andromi_root_ready">Done. Android Auto can be started without its developer headunit server.</string>
     <string name="andromi_root_needed">Needed once. Android Auto 17.4 and newer switched off the part that lets an app start it. Root switches it back on (and lets Andromi Auto open from the background and see which Bluetooth device connected).</string>

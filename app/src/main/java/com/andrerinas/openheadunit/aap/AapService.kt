@@ -2283,11 +2283,7 @@ class AapService : Service() {
             return
         }
         if (!AndromiAutoStart.isCarLeaving(settings.autoStartSelfMode, carMacs, mac, connected)) return
-        if (!isSessionUp() && !selfLauncherManager.isActive && !selfLauncherManager.isLaunchInFlight()) {
-            AppLog.i("AapService: automatic start: the car ($mac) went away, but Android Auto is not running.")
-            return
-        }
-        AppLog.i("AapService: automatic start: the car ($mac) went away; stopping Android Auto in " +
+        AppLog.i("AapService: automatic start: the car ($mac) went away; closing Andromi Auto in " +
             "${AndromiAutoStart.CAR_GONE_GRACE_MS}ms unless it comes back.")
         carGoneStopJob?.cancel()
         carGoneStopJob = serviceScope.launch {
@@ -2298,24 +2294,20 @@ class AapService : Service() {
     }
 
     /**
-     * Ends Android Auto and the head unit server but keeps Andromi open on its home screen, so
-     * the car connecting again starts it the usual way. Ended as a user exit, so the projection
-     * screen closes instead of waiting to reconnect; the Bluetooth auto-start clears that latch.
+     * Ends Android Auto and the head unit server and closes Andromi Auto, the way Exit does. Not
+     * over the settings screen, which would lose what is being edited.
      */
     private fun stopAndroidAutoForCarGone() {
-        AppLog.i("AapService: automatic start: the car stayed away; stopping Android Auto and the head unit server.")
-        val sessionUp = isSessionUp()
-        // First, so a launch still in flight cannot bring a session back.
-        selfLauncherManager.stop(wasConnected = sessionUp)
-        if (sessionUp) {
-            // The stand-down stops the server once the session has closed; see onDisconnect.
-            btAutoDisconnectStandDown = true
-            commManager.disconnect(sendByeBye = true, isUserExit = true, honorKillOnDisconnect = false)
-        } else {
-            wifiLauncherManager.stop(WifiLauncherStopSequence.LAST)
-            userExitedAA = true
+        if (SettingsActivity.isVisible) {
+            AppLog.i("AapService: automatic start: the car stayed away, but settings are open; leaving Andromi Auto open.")
+            return
         }
-        sendBroadcast(Intent(MainActivity.ACTION_CAR_GONE).setPackage(packageName))
+        AppLog.i("AapService: automatic start: the car stayed away; stopping Android Auto and closing Andromi Auto.")
+        try {
+            startService(Intent(this, AapService::class.java).setAction(ACTION_STOP_SERVICE))
+        } catch (e: Exception) {
+            AppLog.w("AapService: could not close Andromi Auto: ${e.message}")
+        }
     }
 
     private fun armBtAutoDisconnect(mac: String) {
