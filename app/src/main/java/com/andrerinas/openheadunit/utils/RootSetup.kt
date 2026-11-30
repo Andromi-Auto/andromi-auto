@@ -29,6 +29,16 @@ object RootSetup {
     /** The command from Open Headunit's README, for users who run it themselves. */
     const val RECEIVER_COMMAND = "pm enable --user 0 $AA_PACKAGE/$RECEIVER"
 
+    /**
+     * Android Auto's developer menu item "Start head unit server" does nothing more than start this
+     * foreground service (seen in a logcat of the menu tap); it then listens on [HEADUNIT_SERVER_PORT].
+     * Root can start the same service, so no menu is needed. Android Auto 18.3 refuses the receiver
+     * route above ("Unknown caller for bridge intent"), this one still works.
+     */
+    const val HEADUNIT_SERVER_SERVICE = "$AA_PACKAGE/.companion.DeveloperHeadUnitNetworkService"
+    const val HEADUNIT_SERVER_COMMAND = "am start-foreground-service --user 0 -n $HEADUNIT_SERVER_SERVICE"
+    const val HEADUNIT_SERVER_PORT = 5277
+
     enum class State { NO_ANDROID_AUTO, RECEIVER_MISSING, RECEIVER_DISABLED, READY }
 
     /** Reads the receiver's state from the package manager; needs no root. */
@@ -60,6 +70,48 @@ object RootSetup {
     }
 
     fun isReady(context: Context): Boolean = state(context) == State.READY
+
+    /** True when root was already granted to this app, so asking for it shows no prompt. */
+    fun isRootGranted(): Boolean = try {
+        Shell.isAppGrantedRoot() == true
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * Whether a listening socket on [port] appears in the text of /proc/net/tcp or tcp6. The head
+     * unit server must not be probed by connecting to it: a peer that vanishes leaves it wedged.
+     */
+    fun isListening(procNetTcp: String, port: Int): Boolean {
+        val hexPort = "%04X".format(port)
+        return Regex(""":$hexPort\s+\S+\s+0A\b""", RegexOption.IGNORE_CASE).containsMatchIn(procNetTcp)
+    }
+
+    /**
+     * Starts Android Auto's head unit server through root and waits until it listens (up to
+     * [waitMs]). Returns false without root, or when the service never came up.
+     */
+    suspend fun startHeadunitServer(waitMs: Long = 6000): Boolean = withContext(Dispatchers.IO) {
+        try {
+            if (!Shell.getShell().isRoot) return@withContext false
+            fun listening() = isListening(
+                Shell.cmd("cat /proc/net/tcp /proc/net/tcp6").exec().out.joinToString("\n"), HEADUNIT_SERVER_PORT)
+            if (listening()) return@withContext true
+            val r = Shell.cmd(HEADUNIT_SERVER_COMMAND).exec()
+            AppLog.i("RootSetup: $HEADUNIT_SERVER_COMMAND -> ${r.code} ${r.out.joinToString(" ")} ${r.err.joinToString(" ")}")
+            val deadline = System.currentTimeMillis() + waitMs
+            while (System.currentTimeMillis() < deadline) {
+                if (listening()) return@withContext true
+                kotlinx.coroutines.delay(250)
+            }
+            false
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("RootSetup: could not start the head unit server: ${e.message}")
+            false
+        }
+    }
 
     /** The shell commands the setup runs as root, in order. */
     fun commands(context: Context): List<String> {

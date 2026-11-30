@@ -12,6 +12,7 @@ import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherBTDisco
 import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherBroadcast
 import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherLegacy
 import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherRoot
+import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherRootServer
 import com.andrerinas.openheadunit.connection.self.launchers.SelfLauncherV17_4
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
 import com.andrerinas.openheadunit.utils.AppLog
@@ -135,14 +136,19 @@ class SelfLauncherManager(
             if (RootSetup.isReady(service)) {
                 // Andromi Auto: the root setup re-enabled Android Auto's WirelessStartupReceiver,
                 // so Self Mode starts on its own, without the developer headunit server.
-                AppLog.i("SelfMode: WirelessStartupReceiver enabled (root setup). Using the 5288 route.")
+                AppLog.i("SelfMode: root setup done. Starting the head unit server through root first, then the 5288 route.")
                 launchers = arrayOf(
+                    SelfLauncherRootServer(this@SelfLauncherManager, services),
                     SelfLauncherRoot(this@SelfLauncherManager, services),
                     SelfLauncherLegacy(this@SelfLauncherManager, services)
                 )
             } else if (path == SelfLaunchPath.HEADUNIT_SERVER) {
                 AppLog.i("SelfMode: AA 17.4+ detected. Connecting directly to Headunit Server on 127.0.0.1:5277...")
-                launchers = arrayOf(
+                // With root already granted, Android Auto's head unit server starts by itself.
+                launchers = if (RootSetup.isRootGranted()) arrayOf(
+                    SelfLauncherRootServer(this@SelfLauncherManager, services),
+                    SelfLauncherV17_4(this@SelfLauncherManager, services)
+                ) else arrayOf(
                     SelfLauncherV17_4(this@SelfLauncherManager, services)
                 )
 

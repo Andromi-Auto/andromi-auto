@@ -78,8 +78,13 @@ repeat it.
   - Root setup re-enables Android Auto's `WirelessStartupReceiver` (`pm enable --user 0 ...`),
     allows SYSTEM_ALERT_WINDOW and grants BLUETOOTH_CONNECT / POST_NOTIFICATIONS through libsu.
     The receiver state is read without root, so a manual setup is detected too.
-  - With the receiver enabled, `SelfLauncherManager` uses `SelfLauncherRoot` (our 5288 wireless
-    server + receiver broadcast), so no developer headunit server is needed on AA 17.4+.
+  - **AA 18.3 refuses the receiver route** ("Unknown caller for bridge intent", log of 2026-11-30),
+    so root now starts Android Auto's own head unit server: `SelfLauncherRootServer` runs
+    `am start-foreground-service --user 0 -n com.google.android.projection.gearhead/.companion.DeveloperHeadUnitNetworkService`
+    (what the developer menu item "Start head unit server" does) and connects to 127.0.0.1:5277.
+    It is tried first whenever root is granted; with the receiver enabled `SelfLauncherRoot`
+    (5288 server + receiver broadcast) is the fallback. Never probe 5277 by connecting (wedges it):
+    the listener is read from /proc/net/tcp through root.
   - Car Bluetooth uses the existing auto-start BT trigger (`AutoStartReceiver`, only while
     `autoStartSelfMode` is on). When on, opening the app or a BT connect skips the splash and the
     start screen and shows only the "Android Auto is starting" overlay (`MainActivity`).
